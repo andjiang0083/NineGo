@@ -113,3 +113,32 @@ ArialCJK12.c（358 字模/7202B）由 gen_* 脚本生成，脚本已在 cde346f 
 
 1. P0 建 fork 推送（先保命）→ 2. P1-1 一行修「中文」标签 → 3. P1-2/3 按键逻辑（同一文件一起改，
 真机一轮验证三项）→ 4. P2-4/5 电池+字模门禁 → 5. P2-6 ES8311 真机验证 → 6. P3 顺手清。
+
+---
+
+## 修复记录（2026-12-22 深夜，全部完成，待真机验证）
+
+**范围约束**：仅 `~/esp32/gameboymini` 树（target=esp32-s3-touch-lcd-1.54，240×240 方屏+九宫格）；
+tab5/claw4 等其他硬件树零改动（find 验证无新文件）。launcher/rg_input/translations 为仓内共享代码，
+但本仓只为这一块板构建。
+
+| 项 | 修复 | 提交 |
+|----|------|------|
+| P0 | 嵌套仓实为 shallow clone（depth-1@4ced120，push 被拒的根因）→ `fetch --unshallow` 补全 2176 提交 → 推送 **andjiang0083/retro-go-gameboymini-s3**（master=5a769ff）+ 重建 **andjiang0083/gameboymini**（main=8e2d06d）；外仓 gitlink 已可在 fork 解析 | 两仓 |
+| P1-1 | ZH 标签改 **"Chinese"**（exonym）而非「中文」：语言菜单在 EN/DE 下浏览时当前是拉丁字体，「中文」二字无字模会渲染空白；exonym 任何字体可渲染 | 0bb8f36 |
+| P1-2 | OPTION 改**按下沿**计时 + **释放沿**开菜单；按住穿过模态菜单不会误触 3s 关机 | 7e8d97f |
+| P1-3 | 睡眠唤醒改 GPIO5 直接轮询（释放等待→唤醒等待→幻影事件排空）；PWR 不在键映射所以 wait_for_key 永远等不到 | 7e8d97f |
+| P2-4 | 电池内联重复公式+每 2s 日志删除，宏为单一真源 | 517b775 |
+| P2-5 | 字模补 5 个缺字（。，！？：——被 ~15 条中文串使用但渲染空白）：358→363 字模，旧字模字节不变（+52B）；恢复 gen_arial_font.py（修字符收集盲区）+ 新增 check_font_coverage.py 门禁。**门禁双向验证**：旧字体 FAIL 恰好列出 5 字 / 新字体 PASS 268/268；点阵往返解码形状目视确认（。圆圈/！竖点/？钩点） | fc056b4 |
+| P2-6 | ES8311 init 读 FD/FE/FF chip-ID（死总线打 WARN 不再假成功）；REG02-08 采样率分频留默认——**标注真机验证项，未盲改** | 7fca13c |
+| P2-7 | sdkconfig FLASHMODE "dio"→"qio"（与 QIO=y choice 一致） | 5a769ff |
+| P3-8/9 | .hermes/task1 untrack；cst816s 三个只写不读 static 删除 | 5a769ff |
+
+**待真机验证**（刷 v1.0.4 后一轮过完）：
+1. 语言菜单三项标签（Chinese 应正常渲染）
+2. RIGHT 短按=菜单、按住 3s=关机；LEFT=菜单不回归
+3. PWR 睡→PWR 醒；触摸醒→不触发幻影按键
+4. ES8311：48kHz 游戏后切 44.1kHz 游戏，听音高/静音；init 日志应打出 chip ID
+5. 中文 UI 标点（！。？：，）不再空白
+
+**编译验证**：IDF v5.5.4（doc 记录的全量验证路径）全量 build-img 后台运行中，结果后报。
