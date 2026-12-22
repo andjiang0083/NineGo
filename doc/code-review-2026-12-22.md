@@ -131,7 +131,7 @@ tab5/claw4 等其他硬件树零改动（find 验证无新文件）。launcher/r
 | P2-4 | 电池内联重复公式+每 2s 日志删除，宏为单一真源 | 517b775 |
 | P2-5 | 字模补 5 个缺字（。，！？：——被 ~15 条中文串使用但渲染空白）：358→363 字模，旧字模字节不变（+52B）；恢复 gen_arial_font.py（修字符收集盲区）+ 新增 check_font_coverage.py 门禁。**门禁双向验证**：旧字体 FAIL 恰好列出 5 字 / 新字体 PASS 268/268；点阵往返解码形状目视确认（。圆圈/！竖点/？钩点） | fc056b4 |
 | P2-6 | ES8311 init 读 FD/FE/FF chip-ID（死总线打 WARN 不再假成功）；REG02-08 采样率分频留默认——**标注真机验证项，未盲改** | 7fca13c |
-| P2-7 | sdkconfig FLASHMODE "dio"→"qio"（与 QIO=y choice 一致） | 5a769ff |
+| P2-7 | ~~sdkconfig FLASHMODE "dio"→"qio"~~ **回退**：构建后发现 app 级 sdkconfig（launcher/sdkconfig，6月17日旧文件）优先于 SDKCONFIG_DEFAULTS，增量构建根本不用 target 文件；生效值=字符串 "dio" 覆盖 QIO choice（bootloader 按字符串配 SPI）→ 新 img 与已验证 v1.0.3 同为 DIO，刷机安全。但 target 默认值若留 qio，未来 clean/release 会**静默切到未验证模式** → 按「不盲改」回退为 dio+注释，QIO 切换转入真机验证项 | 待提交 |
 | P3-8/9 | .hermes/task1 untrack；cst816s 三个只写不读 static 删除 | 5a769ff |
 
 **待真机验证**（刷 v1.0.4 后一轮过完）：
@@ -141,4 +141,8 @@ tab5/claw4 等其他硬件树零改动（find 验证无新文件）。launcher/r
 4. ES8311：48kHz 游戏后切 44.1kHz 游戏，听音高/静音；init 日志应打出 chip ID
 5. 中文 UI 标点（！。？：，）不再空白
 
-**编译验证**：IDF v5.5.4（doc 记录的全量验证路径）全量 build-img 后台运行中，结果后报。
+**编译验证**：✅ 通过（2026-12-22 23:54，IDF v5.5 路径，`rg_tool.py --target esp32-s3-touch-lcd-1.54 build-img`）。
+五个 app（launcher/retro-core/prboom-go/gwenesis/fmsx）全过，产物 4.7MB：
+`retro-go_v1.0.3-esp32-s3-touch-lcd-1.54-17-g5a769_esp32-s3-touch-lcd-1.54.img`，
+已按外仓命名规范收编为 `retro-go-v1.0.4-esp32-s3-touch-lcd-1.54.img`。
+分区告警 3 条（launcher/prboom/fmsx 二进制略超分区，mkfw 自动扩容，总占用 4.69MB）属正常。
